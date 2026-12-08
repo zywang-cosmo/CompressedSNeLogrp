@@ -1,0 +1,12 @@
+theory:
+  camb: {path: global}
+likelihood:
+  sne_rp.CompressedSN:
+    product_file: rebuilt/toy.toml
+params:
+  H0: 70
+  ombh2: 0.0224
+  omch2: 0.12
+  mnu: 0.06
+sampler:
+  evaluate: {}

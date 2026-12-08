@@ -2,6 +2,21 @@
 
 Use Type Ia supernova distances in Cobaya, or compress a new Hubble diagram with Julia. Each bundled likelihood contains 11 measurements of the natural logarithm of the rescaled comoving distance, **ln rₚ**, and their full covariance. For the four non-flux-averaged compilations below, the compression paper compares these products with full distance-modulus fits in flat ΛCDM, flat CPL and a five-knot dark-energy density reconstruction. For a new sample or model family, check convergence against a full distance fit. [Wang & Wang, compression paper](https://arxiv.org/abs/2605.19188)
 
+## Example 1 — Evaluate the original Pantheon+ likelihood
+
+Use Python 3.11 or later. From a terminal:
+
+```sh
+git clone https://github.com/zywang-cosmo/CompressedSNeLogrp.git
+cd CompressedSNeLogrp
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[example]'
+cobaya-run examples/pantheonplus.yaml -o chains/pantheonplus
+```
+
+The example uses CAMB in the active Python environment and evaluates one fixed cosmology. A successful run prints `chi2_sne_rp.CompressedSN = 22.8582` (approximately). Cobaya’s “No sampled parameters requested!” warning is expected for this fixed-point evaluation. Users with an existing Cobaya theory backend can install with `python -m pip install .`. Julia is needed only for regenerating compressed measurements.
+
 ## Choose your supernova compilation
 
 **For the Pantheon+ analysis in the compression paper, select `pantheonplus_original`.** The companion dark-energy paper uses distances with revised low-redshift bias corrections and the original Pantheon+ covariance. That recalibrated product is outside this release. Both versions use the same knot redshifts and overlap in observations. Use the product matching the analysis you want to reproduce. [Original release](https://github.com/PantheonPlusSH0ES/DataRelease) · [Revised low-redshift distances](https://github.com/tjhoyt/panplus_CorrectedLowZ)
@@ -14,21 +29,6 @@ Use Type Ia supernova distances in Cobaya, or compress a new Hubble diagram with
 | `union3` | All 22 Union3 bins, zcmb and mb | Published binned magnitude covariance | [Rubin et al.](https://arxiv.org/abs/2311.12098) |
 
 The four full-precision [product files](src/sne_rp/data/) carry the source URLs pinned to specific revisions, SHA-256 checksums, column names, selection, row counts and paper table labels. For Union3, the pinned files are the Cobaya distribution of the binned catalog. Sample combinations require a model of their overlap and cross-covariance.
-
-## Example 1 — Evaluate the original Pantheon+ likelihood
-
-Use Python 3.11 or later. From a terminal:
-
-```sh
-git clone --branch v0.1.0 https://github.com/zywang-cosmo/CompressedSNeLogrp.git
-cd CompressedSNeLogrp
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install '.[example]'
-cobaya-run examples/pantheonplus.yaml -o chains/pantheonplus
-```
-
-The example uses CAMB in the active Python environment and evaluates one fixed cosmology. Expect χ² ≈ **22.858**. Users with an existing Cobaya theory backend can install with `python -m pip install .`. Julia is needed only for regenerating compressed measurements.
 
 ## Example 2 — Add supernovae to an existing analysis
 
@@ -51,7 +51,7 @@ julia --project=compression -e 'using Pkg; Pkg.instantiate()'
 python scripts/reproduce.py pantheonplus_original --output rebuilt/pantheonplus.toml
 ```
 
-The script downloads and verifies the catalog and covariance, selects the observations, runs the Julia compressor and compares every knot mean and covariance entry with the shipped product. Expect **1,590 selected rows**. To reproduce all four:
+The script downloads and verifies the catalog and covariance, selects the observations, runs the Julia compressor and compares every knot mean and covariance entry with the shipped product. The rebuilt file retains the dataset identifier and verified input provenance, including source revisions, SHA-256 checksums and selection cuts. Expect **1,590 selected rows**. To reproduce all four:
 
 ```sh
 for sample in pantheon pantheonplus_original des_dovekie union3; do
@@ -63,7 +63,18 @@ Downloads are cached in `inputs/<dataset>/`. For offline use, populate that dire
 
 ## Example 4 — Compress your own Hubble diagram
 
-Prepare three numeric text files with whitespace separators and no headers.
+Try the complete workflow from the repository root with the Python environment from Example 1 active:
+
+```sh
+julia --project=compression -e 'using Pkg; Pkg.instantiate()'
+mkdir -p rebuilt
+julia --project=compression compression/compress.jl examples/toy/sn.tsv examples/toy/covariance.tsv examples/toy/knots.tsv rebuilt/toy.toml
+cobaya-run examples/toy/evaluate.yaml -o chains/toy
+```
+
+This synthetic example has 12 redshifts, three free knots, and correlated distance errors. The YAML reads `rebuilt/toy.toml` relative to the working directory. The example cosmology gives χ² ≈ **14.9312** for these synthetic inputs.
+
+For your own catalog, prepare three numeric text files with whitespace separators and no headers.
 
 | File | Contents |
 |---|---|

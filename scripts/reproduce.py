@@ -9,6 +9,7 @@ import tomllib
 from urllib.request import urlopen
 
 import numpy as np
+import tomli_w
 from scipy.linalg import cho_factor, cho_solve
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,7 +99,12 @@ def reproduce(dataset, inputs, output):
                 raise ValueError(f"Unexpected {key}")
         for key in ("mean", "covariance"):
             np.testing.assert_allclose(fit[key], reference[key], rtol=1e-8, atol=1e-10)
-        (work / "fit.toml").replace(output)
+        fit["dataset"] = reference["dataset"]
+        fit["provenance"] = reference["provenance"]
+        verified = work / "verified.toml"
+        with verified.open("wb") as stream:
+            tomli_w.dump(fit, stream)
+        verified.replace(output)
     print(f"{dataset}: verified {len(z)} rows and all knot means and covariances.")
 
 
