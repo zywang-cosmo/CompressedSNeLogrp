@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sne-rp-likelihood"
+version = "0.1.0"
+description = "Cobaya likelihood for compressed Type Ia supernova distances"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["cobaya>=3.5,<4", "numpy>=1.24", "scipy>=1.10"]
+authors = [{name = "Zhenyuan Wang"}, {name = "Yun Wang"}]
+
+[project.optional-dependencies]
+example = ["camb>=1.5"]
+test = ["pytest>=7"]
+
+[tool.setuptools.package-data]
+sne_rp = ["data/*.toml"]

@@ -1,0 +1,12 @@
+theory:
+  camb: {path: global}
+likelihood:
+  sne_rp.CompressedSN:
+    dataset: pantheonplus_original
+params:
+  H0: 70
+  ombh2: 0.0224
+  omch2: 0.12
+  mnu: 0.06
+sampler:
+  evaluate: {}
