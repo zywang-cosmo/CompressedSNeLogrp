@@ -104,6 +104,15 @@ ln rₚ(z) = ln[H₀ (1+z) Dₐ(z) / (c z)] + W ln(1+z).
 
 The compressor fits a **natural cubic spline in redshift** through ln rₚ(0) = 0 and the free knots. Its second derivative vanishes at both endpoints. Endpoint slopes are determined by the fit. All four products have a free first positive knot with no extra prior; DES-Dovekie ends at z = 1.15 and the others at z = 2.27. A free magnitude intercept is fitted jointly and marginalized in the knot covariance.
 
+For an observed magnitude vector $\boldsymbol{\mu}$ with covariance $C$, let $d_i=\mu_i-5\log_{10}z_i-5[1-W(z_i)]\log_{10}(1+z_i)$. The design matrix $A$ has one column $(5/\ln 10)B_k(z_i)$ per free knot, where $B_k$ is its spline basis function, and a final column of ones for the magnitude intercept $\mathcal M$. The generalized least-squares estimator is
+
+```math
+\begin{aligned}
+\widehat{\boldsymbol{\theta}} &= (A^\top C^{-1}A)^{-1}A^\top C^{-1}\mathbf d, \qquad \boldsymbol{\theta}=(\ln r_p(z^{\rm knot}_1),\ldots,\ln r_p(z^{\rm knot}_K),\mathcal M)^\top,\\
+\Sigma_{\rm knots} &= \left[(A^\top C^{-1}A)^{-1}\right]_{1:K,\,1:K}.
+\end{aligned}
+```
+
 In format version 1, `z` lists the free redshifts, `mean` contains dimensionless natural-log distances and `covariance` contains the full unscaled covariance, one row per array. Publication tables display rescaled numbers. For example, divide entries headed 10⁴Σ by 10⁴ before using them as covariance. Julia emits the [format declaration](src/sne_rp/format.toml) and the Python reader checks it before evaluating a likelihood. For a custom catalog, preserve the output of the compressor as a unit.
 
 ## Tests, citation and reuse
