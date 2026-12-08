@@ -14,10 +14,15 @@ function compress(z, mu, cov, knots)
     isapprox(cov, cov'; rtol=1e-10) || error("Asymmetric covariance")
     design = ones(n, length(knots) + 1)
     grid = [0.0; knots]
-    for k in eachindex(knots)
-        basis = zeros(length(grid))
-        basis[k+1] = 1.0
-        design[:, k] = (5 / log(10)) .* CubicSpline(basis, grid).(z)
+    # With only the anchor and one free knot, the natural spline is linear.
+    if length(knots) == 1
+        design[:, 1] = (5 / log(10)) .* (z ./ only(knots))
+    else
+        for k in eachindex(knots)
+            basis = zeros(length(grid))
+            basis[k+1] = 1.0
+            design[:, k] = (5 / log(10)) .* CubicSpline(basis, grid).(z)
+        end
     end
     u = z ./ (1 .+ z)
     a, b, c = PRODUCT_FORMAT["rescaling_coefficients"]

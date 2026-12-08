@@ -44,7 +44,7 @@ The theory backend must supply angular diameter distances in Mpc and H(0) in km/
 
 ## Example 3 — Reproduce a published product
 
-Initialize the Julia environment (tested with Julia 1.12.4). Run the following from the cloned repository with the Python environment above active.
+Initialize the compression environment with Julia 1.12 or later in the 1.x series (tested with 1.12.4). Run the following from the cloned repository with the Python environment above active.
 
 ```sh
 julia --project=compression -e 'using Pkg; Pkg.instantiate()'
