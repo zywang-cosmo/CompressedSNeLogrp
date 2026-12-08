@@ -53,9 +53,8 @@ def test_pantheon_matter_density():
     assert sigma == pytest.approx(0.022, abs=0.001)
 
 
-def test_custom_product(tmp_path):
+def test_unlabelled_product_is_rejected(tmp_path):
     file = tmp_path / "custom.toml"
     file.write_text("z = [0.1]\nmean = [0.0]\ncovariance = [[0.001]]\n")
-    like = CompressedSN({"product_file": str(file)})
-    like.initialize_with_provider(FlatLCDM(0.3, 70))
-    assert np.isfinite(like.logp())
+    with pytest.raises(ValueError, match="product format"):
+        CompressedSN({"product_file": str(file)})

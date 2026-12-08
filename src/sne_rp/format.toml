@@ -1,0 +1,10 @@
+version = 1
+observable = "ln(r_p)"
+covariance_units = "ln(r_p)^2"
+covariance_scale = 1.0
+magnitude_offset = "marginalized"
+spline = "natural cubic in z"
+anchor_redshift = 0.0
+anchor_value = 0.0
+# W(z) = a + b u + c u², u = z/(1+z).
+rescaling_coefficients = [0.223, 0.186, 0.245]

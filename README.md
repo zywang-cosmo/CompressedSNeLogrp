@@ -1,76 +1,81 @@
-# Type Ia supernova distance compression
+# CompressedSNeLogrp
 
-This package provides a Julia distance compressor and a Python likelihood for Cobaya. It includes the four compilations in the compression paper: Pantheon, Pantheon+ (original), DES-Dovekie, and Union3. Each product summarizes the distance measurements as 11 values of the natural logarithm of the rescaled comoving distance, together with their full covariance matrix. All four products use the non-flux-averaged measurements and a free absolute magnitude offset, with no low-redshift soft clamp. The paper validates this compression against full distance-modulus fits for flat ΛCDM, flat CPL, and a five-knot reconstruction of dark energy density.
+Use Type Ia supernova distances in Cobaya, or compress a new Hubble diagram with Julia. Each bundled likelihood contains 11 measurements of the natural logarithm of the rescaled comoving distance, **ln rₚ**, and their full covariance. For the four non-flux-averaged compilations below, the compression paper compares these products with full distance-modulus fits in flat ΛCDM, flat CPL and a five-knot dark-energy density reconstruction. For a new sample or model family, check convergence against a full distance fit. [Wang & Wang, compression paper](https://arxiv.org/abs/2605.19188)
 
-## Which Pantheon+ version should I use?
+## Choose your supernova compilation
 
-**To reproduce the Pantheon+ results in the compression paper, use Pantheon+ (original).** The label “Pantheon+” in that paper refers to the original distance data. The companion dark-energy analysis with CMB-SPA and DESI DR2 uses revised low-redshift distance moduli.
+**For the Pantheon+ analysis in the compression paper, select `pantheonplus_original`.** The companion dark-energy paper uses distances with revised low-redshift bias corrections and the original Pantheon+ covariance. That recalibrated product is outside this release. Both versions use the same knot redshifts and overlap in observations. Use the product matching the analysis you want to reproduce. [Original release](https://github.com/PantheonPlusSH0ES/DataRelease) · [Revised low-redshift distances](https://github.com/tjhoyt/panplus_CorrectedLowZ)
 
-| Analysis to reproduce | Pantheon+ product | Distance data and covariance | Release scope |
+| Cobaya dataset | Measurements entering the fit | Covariance used | Reference |
 |---|---|---|---|
-| Supernova compression paper | Pantheon+ (original), identifier `pantheonplus_original` | Original Pantheon+ distance data and original statistical + systematic covariance, with the analysis cut z > 0.01 | Included |
-| Companion dark-energy paper | Pantheon+ (recalibrated), reserved identifier `pantheonplus_recalibrated` | Distance moduli with the revised low-redshift bias corrections of Hoyt et al., Appendix F, together with the original Pantheon+ covariance | Not bundled |
+| `pantheon` | 1,048 rows, zcmb > 0.01, corrected mb | Systematic covariance plus diagonal dmb² | [Scolnic et al.](https://arxiv.org/abs/1710.00845) |
+| `pantheonplus_original` | 1,590 of 1,701 rows, zHD > 0.01, m_b_corr | Original STAT+SYS | [Brout et al.](https://arxiv.org/abs/2202.04077) |
+| `des_dovekie` | All 1,820 rows, zHD and MU | Inverse of the supplied STAT+SYS precision matrix | [Popovic et al.](https://arxiv.org/abs/2511.07517) |
+| `union3` | All 22 Union3 bins, zcmb and mb | Published binned magnitude covariance | [Rubin et al.](https://arxiv.org/abs/2311.12098) |
 
-Both analyses use the same 11 Pantheon+ knot redshifts. The calibration version matters because changing the input distances changes the inferred knot means. Select one version for a given analysis and use its mean vector with its matching compressed covariance. Combining the two likelihoods would count the same supernova observations twice.
+The four full-precision [product files](src/sne_rp/data/) carry the source URLs pinned to specific revisions, SHA-256 checksums, column names, selection, row counts and paper table labels. For Union3, the pinned files are the Cobaya distribution of the binned catalog. Sample combinations require a model of their overlap and cross-covariance.
 
-Upstream data: [original Pantheon+ release](https://github.com/PantheonPlusSH0ES/DataRelease) and [revised low-redshift distance moduli](https://github.com/tjhoyt/panplus_CorrectedLowZ).
+## Example 1 — Evaluate the original Pantheon+ likelihood
 
-## Use the likelihood in Cobaya
-
-From the repository root, install with Python 3.11 or later. The example uses the CAMB wheel in the active environment.
+Use Python 3.11 or later. From a terminal:
 
 ```sh
+git clone --branch v0.1.0 https://github.com/zywang-cosmo/CompressedSNeLogrp.git
+cd CompressedSNeLogrp
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install '.[example]'
 cobaya-run examples/pantheonplus.yaml -o chains/pantheonplus
 ```
 
-The example evaluates one fixed cosmology. In an existing CMB or BAO configuration, add the following entry under its likelihood block. Install with `python -m pip install .` if your theory provider is already configured. Use only one SN compilation per run unless you explicitly model the overlap and cross-covariance.
+The example uses CAMB in the active Python environment and evaluates one fixed cosmology. Expect χ² ≈ **22.858**. Users with an existing Cobaya theory backend can install with `python -m pip install .`. Julia is needed only for regenerating compressed measurements.
+
+## Example 2 — Add supernovae to an existing analysis
+
+Merge this entry into the existing `likelihood` block of a CMB or BAO configuration. Keep that analysis's cosmological parameters and sampler. Here the selected compilation is DES-Dovekie.
 
 ```yaml
 likelihood:
   sne_rp.CompressedSN:
-    dataset: pantheonplus_original
+    dataset: des_dovekie
 ```
 
-| Dataset identifier | Input to compression | Sample selection |
-|---|---|---|
-| `pantheon` | Pantheon corrected magnitudes and statistical + systematic covariance | CMB-frame redshift > 0.01 |
-| `pantheonplus_original` | Original Pantheon+ corrected magnitudes and STAT+SYS covariance | Hubble-diagram redshift > 0.01 |
-| `des_dovekie` | DES-Dovekie Hubble diagram and STAT+SYS precision matrix converted to covariance | No extra uncertainty cut |
-| `union3` | Union3 binned distances and covariance | Published bins |
+The theory backend must supply angular diameter distances in Mpc and H(0) in km/s/Mpc. The magnitude zero point is marginalized. The likelihood contributes −χ²/2 up to a constant independent of cosmology. At fixed dimensionless expansion history H₀ cancels.
 
-For survey provenance see [Pantheon](https://github.com/dscolnic/Pantheon), [Pantheon+](https://github.com/PantheonPlusSH0ES/DataRelease), [DES-Dovekie](https://github.com/des-science/DES-SN5YR), and [Union3](https://github.com/rubind/union3_release).
+## Example 3 — Reproduce a published product
 
-### Likelihood convention
-
-Each TOML product contains the free knot redshifts (`z`), dimensionless natural-log distances (`mean`), and their full covariance in squared natural-log units (`covariance`, one array per row). The files store full-precision values in native units. The scale factors printed in the paper tables are already removed. DES-Dovekie ends at z = 1.15 and the other products end at z = 2.27.
-
-For each knot, set u = z/(1+z) and W = 0.223 + 0.186u + 0.245u². The predicted mean is ln[H₀ (1+z) Dₐ(z)/(c z)] + W ln(1+z), using angular diameter distance in Mpc and H₀ in km/s/Mpc. Cobaya returns −χ²/2 with the parameter-independent normalization omitted. The nuisance magnitude offset has already been marginalized. At fixed dimensionless expansion history the distance scale cancels.
-
-## Regenerate the Pantheon product
-
-Install Julia (tested with 1.12.4) and initialize the compressor environment. Download the two catalog files from the pinned Pantheon release, then run the example. It reconstructs the total covariance from the systematic matrix and the diagonal magnitude errors, applies the redshift cut and checks all recovered means and covariance entries against the bundled product.
+Initialize the Julia environment (tested with Julia 1.12.4). Run the following from the cloned repository with the Python environment above active.
 
 ```sh
 julia --project=compression -e 'using Pkg; Pkg.instantiate()'
-mkdir -p inputs/pantheon
-base=https://raw.githubusercontent.com/dscolnic/Pantheon/7eb29dc87ba223b4ec8457cd3cccba1216c36fb7
-curl -fL "$base/lcparam_full_long_zhel.txt" -o inputs/pantheon/lcparam_full_long_zhel.txt
-curl -fL "$base/sys_full_long.txt" -o inputs/pantheon/sys_full_long.txt
-julia --project=compression examples/reproduce_pantheon.jl inputs/pantheon pantheon-fit.toml
+python scripts/reproduce.py pantheonplus_original --output rebuilt/pantheonplus.toml
 ```
 
-## Compress a new catalog
+The script downloads and verifies the catalog and covariance, selects the observations, runs the Julia compressor and compares every knot mean and covariance entry with the shipped product. Expect **1,590 selected rows**. To reproduce all four:
 
-Prepare three whitespace-delimited numeric files without headers. Supply (1) a two-column table of redshift and standardized distance modulus or corrected magnitude, (2) the full positive-definite magnitude covariance in the same row order, and (3) a vector of positive, increasing free knot redshifts spanning the observations. The compressor adds the fixed ln rₚ(0) = 0 anchor internally and marginalizes a free intercept. Apply survey-specific corrections and sample cuts before calling it. Choose enough well-constrained knots to resolve the distance curves of interest for your catalog.
+```sh
+for sample in pantheon pantheonplus_original des_dovekie union3; do
+  python scripts/reproduce.py "$sample" --output "rebuilt/$sample.toml"
+done
+```
+
+Downloads are cached in `inputs/<dataset>/`. For offline use, populate that directory with the two files named in the product's provenance fields, or pass `--inputs /path/to/cache`. Both modes verify file checksums before fitting.
+
+## Example 4 — Compress your own Hubble diagram
+
+Prepare three numeric text files with whitespace separators and no headers.
+
+| File | Contents |
+|---|---|
+| `sn.tsv` | One observation per row: redshift and standardized distance modulus (or corrected apparent magnitude with a common unknown offset). Apply survey-specific corrections and cuts first. |
+| `covariance.tsv` | The positive-definite statistical + systematic covariance of those measurements, in mag², in exactly the same row order. Supply the full square matrix. |
+| `knots.tsv` | Positive, increasing free knot redshifts, one per line. Set the final knot at or above the largest observation redshift. |
 
 ```sh
 julia --project=compression compression/compress.jl sn.tsv covariance.tsv knots.tsv custom.toml
 ```
 
-To use the resulting file, replace the dataset option with an absolute path.
+Use the resulting file in an existing Cobaya configuration:
 
 ```yaml
 likelihood:
@@ -78,8 +83,26 @@ likelihood:
     product_file: /absolute/path/to/custom.toml
 ```
 
-## Validation and citation
+## Distance definition and file format
 
-Run `python -m pip install '.[test]'` and `python -m pytest`. The tests compare all four products against χ² values from the original Julia flat-ΛCDM likelihood at three matter densities and check invariance under rescaling H₀. A one-dimensional integration of the Pantheon likelihood with a uniform prior on Ωₘ from 0.05 to 0.65 reproduces the paper's SN-only constraint, Ωₘ = 0.301 ± 0.022.
+Let u = z/(1+z) and W = 0.223 + 0.186u + 0.245u². For a model with angular diameter distance Dₐ, the predicted knot value is
 
-Please cite Zhenyuan Wang and Yun Wang, *Lossless Compression of Cosmological Information from Type Ia Supernova Distance Measurements*, together with the survey paper for the product you use. [Compression paper](https://arxiv.org/abs/2605.19188)
+```text
+ln rₚ(z) = ln[H₀ (1+z) Dₐ(z) / (c z)] + W ln(1+z).
+```
+
+The compressor fits a **natural cubic spline in redshift** through ln rₚ(0) = 0 and the free knots. Its second derivative vanishes at both endpoints. Endpoint slopes are determined by the fit. All four products have a free first positive knot with no extra prior; DES-Dovekie ends at z = 1.15 and the others at z = 2.27. A free magnitude intercept is fitted jointly and marginalized in the knot covariance.
+
+In format version 1, `z` lists the free redshifts, `mean` contains dimensionless natural-log distances and `covariance` contains the full unscaled covariance, one row per array. Publication tables display rescaled numbers. For example, divide entries headed 10⁴Σ by 10⁴ before using them as covariance. Julia emits the [format declaration](src/sne_rp/format.toml) and the Python reader checks it before evaluating a likelihood. For a custom catalog, preserve the output of the compressor as a unit.
+
+## Tests, citation and reuse
+
+```sh
+python -m pip install '.[test]'
+julia --project=compression -e 'using Pkg; Pkg.instantiate()'
+python -m pytest -q
+```
+
+Tests check all four products against the original Julia flat-ΛCDM χ² at three matter densities, verify H₀-scale invariance, and recover the Pantheon Ωₘ constraint of 0.301 ± 0.022. Integration tests exercise CAMB through Cobaya and a Julia-to-Python round trip with a shifted magnitude zero point. The round-trip test requires Julia. The release workflow also rebuilds the four products from their pinned catalogs.
+
+Please cite the [compression paper](https://arxiv.org/abs/2605.19188) and the survey reference above. For software citation use [CITATION.cff](CITATION.cff). Code is available under the [MIT License](LICENSE). The four derived products are available under [CC BY 4.0](DATA-LICENSE.md). Upstream catalogs retain their own terms.

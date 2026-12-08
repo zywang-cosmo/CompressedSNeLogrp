@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Please cite the compression paper and the survey used in your analysis."
+type: software
+title: CompressedSNeLogrp
+version: 0.1.0
+authors:
+  - family-names: Wang
+    given-names: Zhenyuan
+  - family-names: Wang
+    given-names: Yun
+repository-code: "https://github.com/zywang-cosmo/CompressedSNeLogrp"
+references:
+  - type: article
+    title: "Lossless Compression of Cosmological Information from Type Ia Supernova Distance Measurements"
+    authors:
+      - family-names: Wang
+        given-names: Zhenyuan
+      - family-names: Wang
+        given-names: Yun
+    url: "https://arxiv.org/abs/2605.19188"
+    year: 2026

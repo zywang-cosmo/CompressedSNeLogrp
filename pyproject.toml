@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,11 +9,16 @@ description = "Cobaya likelihood for compressed Type Ia supernova distances"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["cobaya>=3.5,<4", "numpy>=1.24", "scipy>=1.10"]
+license = "MIT"
+license-files = ["LICENSE", "DATA-LICENSE.md"]
 authors = [{name = "Zhenyuan Wang"}, {name = "Yun Wang"}]
+
+[project.urls]
+Repository = "https://github.com/zywang-cosmo/CompressedSNeLogrp"
 
 [project.optional-dependencies]
 example = ["camb>=1.5"]
-test = ["pytest>=7"]
+test = ["pytest>=7", "camb>=1.5"]
 
 [tool.setuptools.package-data]
-sne_rp = ["data/*.toml"]
+sne_rp = ["data/*.toml", "format.toml"]

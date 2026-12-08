@@ -1,0 +1,5 @@
+include CITATION.cff
+recursive-include compression *.jl *.toml
+recursive-include examples *.jl *.yaml
+recursive-include scripts *.py
+recursive-include tests *.py *.tsv

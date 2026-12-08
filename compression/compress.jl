@@ -1,6 +1,8 @@
 using DataInterpolations: CubicSpline
 using DelimitedFiles, LinearAlgebra, TOML
 
+const PRODUCT_FORMAT = TOML.parsefile(joinpath(@__DIR__, "..", "src", "sne_rp", "format.toml"))
+
 """Fit free ln(r_p) knots and a free magnitude intercept by generalized least squares."""
 function compress(z, mu, cov, knots)
     n = length(z)
@@ -18,7 +20,8 @@ function compress(z, mu, cov, knots)
         design[:, k] = (5 / log(10)) .* CubicSpline(basis, grid).(z)
     end
     u = z ./ (1 .+ z)
-    w = @. 0.223 + 0.186*u + 0.245*u^2
+    a, b, c = PRODUCT_FORMAT["rescaling_coefficients"]
+    w = @. a + b*u + c*u^2
     offset = @. 5*log10(z) + 5*(1-w)*log10(1+z)
     # The intercept absorbs the unknown absolute magnitude. Keeping the knot
     # block of the joint covariance marginalizes that intercept.
@@ -29,7 +32,7 @@ function compress(z, mu, cov, knots)
     coeff = fit \ (L \ (mu - offset))
     rinv = inv(UpperTriangular(fit.R))
     joint_cov = rinv * rinv'
-    return Dict("z"=>knots, "mean"=>coeff[1:end-1],
+    return Dict("format"=>PRODUCT_FORMAT, "z"=>knots, "mean"=>coeff[1:end-1],
                 "covariance"=>[joint_cov[k, 1:end-1] for k in eachindex(knots)])
 end
 

@@ -10,6 +10,10 @@ C_KM_S = 299792.458
 DATA = Path(__file__).parent / "data"
 
 
+with Path(__file__).with_name("format.toml").open("rb") as stream:
+    PRODUCT_FORMAT = tomllib.load(stream)
+
+
 class CompressedSN(Likelihood):
     """Select a bundled dataset or provide a TOML product via product_file."""
 
@@ -28,6 +32,8 @@ class CompressedSN(Likelihood):
             path = products[self.dataset]
         with path.open("rb") as stream:
             data = tomllib.load(stream)
+        if data.get("format") != PRODUCT_FORMAT:
+            raise ValueError("Unsupported distance product format. See the README and format.toml.")
         self.z = np.asarray(data["z"], dtype=float)
         self.mean = np.asarray(data["mean"], dtype=float)
         cov = np.asarray(data["covariance"], dtype=float)
@@ -40,7 +46,8 @@ class CompressedSN(Likelihood):
             raise ValueError("Check product values, knot ordering, and covariance symmetry.")
         self.chol = np.linalg.cholesky(cov)
         u = self.z / (1 + self.z)
-        self.log_scale = (0.223 + 0.186*u + 0.245*u**2) * np.log1p(self.z)
+        a, b, c = PRODUCT_FORMAT["rescaling_coefficients"]
+        self.log_scale = (a + b*u + c*u**2) * np.log1p(self.z)
 
     def get_requirements(self):
         return {"angular_diameter_distance": {"z": self.z}, "Hubble": {"z": [0.0]}}
